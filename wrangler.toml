@@ -1,0 +1,31 @@
+name = "dicey-discord-bot"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Your Discord Application ID (General Information page). The pop-up board signs players in with it.
+DISCORD_APPLICATION_ID = "PASTE_YOUR_APPLICATION_ID"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dicey"
+# Replace this with the id that `npx wrangler d1 create dicey` prints.
+# It isn't a secret: it only works with the Cloudflare account that owns it.
+database_id = "PASTE_YOUR_DATABASE_ID"
+
+# Once an hour, close party lobbies nobody started within a day, and end games
+# nobody has rolled in for a week. Free plan includes this.
+[triggers]
+crons = ["0 * * * *"]
+
+# Keep the bot's logs so you can read them later in the Cloudflare dashboard.
+[observability]
+enabled = true
+
+# The pop-up board (a Discord Activity): the web page in public/.
+# npm run deploy builds public/app.js first. The Worker answers every request
+# itself (Discord's commands, the board's /api/), and hands the rest to these files.
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = true
