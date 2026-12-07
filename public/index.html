@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Dicey</title>
+<style>
+  :root {
+    --bg: #17432c; --panel: #1f5238; --stripe: #235c3f; --line: #2f7350; --text: #f4f6f2; --muted: #a9c4b3;
+    --gold: #f5c542; --preview: #ffd866; --die: #fbfbf7; --pip: #1b1b1b; --red: #b8463c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at center, #1d5236 0%, var(--bg) 70%); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  #app { height: 100%; display: flex; flex-direction: column; overflow-y: auto; }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  #tabs { display: flex; gap: 6px; padding: 8px 10px 0; overflow-x: auto; flex: none; }
+  .tab { background: var(--panel); color: var(--muted); border: 0; border-radius: 14px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .tab.on { background: var(--gold); color: #1b1b1b; font-weight: 600; }
+  #main { flex: 1; display: flex; gap: 22px; padding: 12px; align-items: center; justify-content: center; min-height: 0; }
+  @media (max-aspect-ratio: 5/4) { #main { flex-direction: column; justify-content: flex-start; } }
+  .play { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 520px; }
+  #status { text-align: center; min-height: 42px; font-weight: 600; }
+  #tray { display: flex; gap: clamp(8px, 2vw, 16px); padding: 18px; background: rgba(0,0,0,.18); border-radius: 18px; box-shadow: inset 0 2px 10px rgba(0,0,0,.35); }
+  .die { --s: clamp(48px, 11vw, 78px); width: var(--s); height: var(--s); padding: calc(var(--s) * .12); flex: none; border: 0; border-radius: 18%; background: var(--die); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); box-shadow: 0 4px 0 #c9c9c0, 0 6px 12px rgba(0,0,0,.35); transition: transform .12s ease, background .12s; cursor: default; }
+  .die span { display: block; }
+  .die .pip { background: var(--pip); border-radius: 50%; margin: calc(var(--s) * .028); }
+  .die.blank { background: #2c6a49; box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); }
+  .die.tap { cursor: pointer; }
+  .die.tap:hover { transform: translateY(-2px); }
+  .die.held { background: var(--gold); box-shadow: 0 4px 0 #b88f20, 0 0 0 3px rgba(255,255,255,.65), 0 8px 16px rgba(0,0,0,.4); transform: translateY(-8px); }
+  .die.spin { animation: tumble .18s linear infinite; }
+  @keyframes tumble { 0% { transform: rotate(0) } 25% { transform: rotate(-12deg) translateY(-4px) } 75% { transform: rotate(12deg) translateY(-2px) } 100% { transform: rotate(0) } }
+  .rollrow { min-height: 52px; display: flex; align-items: center; }
+  button.b { background: #2f6a4a; color: var(--text); border: 0; border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.b:hover { filter: brightness(1.1); }
+  button.b.primary { background: var(--gold); color: #1b1b1b; }
+  button.b.big { padding: 12px 26px; font-size: 17px; }
+  button.b:disabled { opacity: .45; cursor: default; filter: none; }
+  .b .sub { font-weight: 400; font-size: 13px; opacity: .75; margin-left: 4px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(560px, 100%); }
+  .col { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; }
+  .box { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 10px; background: var(--panel); border: 0; color: var(--text); font: inherit; text-align: left; min-height: 34px; }
+  .box:nth-child(even) { background: var(--stripe); }
+  .box span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .box.open { color: var(--muted); }
+  .box.can { cursor: pointer; box-shadow: inset 4px 0 0 var(--preview); }
+  .box.can b { color: var(--preview); }
+  .box.can.zero b { color: var(--muted); }
+  .box.can:hover { background: #2c6e4b; }
+  .box.armed { background: var(--preview) !important; color: #1b1b1b; }
+  .box.armed b { color: #1b1b1b; }
+  .box.sum { background: var(--line) !important; font-size: 13px; }
+  .box.sum small { color: var(--muted); }
+  .box.sum.got b { color: var(--gold); }
+  .total { grid-column: 1 / -1; text-align: center; font-size: 20px; }
+  .total b { color: var(--gold); font-size: 26px; margin-left: 6px; }
+  .foot { text-align: center; padding: 4px 0 10px; }
+  .link { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+  .center { margin: auto; padding: 20px; width: 100%; display: flex; justify-content: center; }
+  .start { display: flex; flex-direction: column; gap: 14px; width: min(440px, 100%); text-align: center; }
+  .start h1 { margin: 0; font-size: 30px; } .start h2 { margin: 8px 0 0; font-size: 16px; } .start p { margin: 0; }
+  .card { background: var(--panel); border-radius: 12px; padding: 12px 14px; text-align: left; }
+  .row { display: flex; align-items: center; gap: 10px; } .between { justify-content: space-between; }
+  .pl { padding: 4px 0; font-weight: 600; }
+  .tag { font-size: 11px; background: var(--gold); color: #1b1b1b; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+  #toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: min(520px, 92vw); background: #0d2618; color: var(--text); padding: 10px 14px; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.5); font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50; }
+  #toast.show { opacity: 1; }
+  #loading { margin: auto; color: var(--muted); text-align: center; padding: 20px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="loading">Loading Dicey…</div>
+</div>
+<div id="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
