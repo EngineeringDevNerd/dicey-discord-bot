@@ -4,14 +4,14 @@ compatibility_date = "2026-11-01"
 
 [vars]
 # Your Discord Application ID (General Information page). The pop-up board signs players in with it.
-DISCORD_APPLICATION_ID = "PASTE_YOUR_APPLICATION_ID"
+DISCORD_APPLICATION_ID = "1579335007363801251"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "dicey"
 # Replace this with the id that `npx wrangler d1 create dicey` prints.
 # It isn't a secret: it only works with the Cloudflare account that owns it.
-database_id = "PASTE_YOUR_DATABASE_ID"
+database_id = "039658da-d690-4680-beae-eed2235a1969"
 
 # Once an hour, close party lobbies nobody started within a day, and end games
 # nobody has rolled in for a week. Free plan includes this.
